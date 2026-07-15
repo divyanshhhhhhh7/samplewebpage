@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriTech Management Dashboard</title>
+    <style>
+        :root {
+            --primary-color: #2E7D32;
+            --secondary-color: #81C784;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --card-bg: #fff;
+            --danger: #e53935;
+            --warning: #fb8c00;
+            --success: #43a047;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        /* Navbar Styles */
+        .navbar {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .navbar h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .role-toggle {
+            background-color: white;
+            color: var(--primary-color);
+            border: none;
+            padding: 0.5rem 1rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .role-toggle:hover {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        /* Dashboard Layout */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .view-section {
+            display: none; /* Hidden by default, toggled via JS */
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .section-header {
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* Card Styles */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-top: 4px solid var(--primary-color);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: white;
+        }
+        .badge.success { background-color: var(--success); }
+        .badge.warning { background-color: var(--warning); }
+        .badge.danger { background-color: var(--danger); }
+
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <h1>🌱 AgriTech Dashboard</h1>
+        <button class="role-toggle" id="toggleBtn" onclick="toggleRole()">Switch to Admin View</button>
+    </nav>
+
+    <div class="container">
+
+        <div id="farmerView" class="view-section active">
+            <h2 class="section-header">👨‍🌾 Farmer Field Overview</h2>
+            <div class="grid">
+                
+                <div class="card">
+                    <h3>Current Weather <span>🌤️</span></h3>
+                    <div class="data-row">
+                        <span>Temperature</span>
+                        <strong>24°C</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Humidity</span>
+                        <strong>65%</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Forecast</span>
+                        <span>Light Rain</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Soil Health <span>🌍</span></h3>
+                    <div class="data-row">
+                        <span>Moisture Level</span>
+                        <strong>42% <span class="badge success">Optimal</span></strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Soil pH</span>
+                        <strong>6.5</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Nitrogen (N)</span>
+                        <strong><span class="badge warning">Low</span></strong>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Active Crops <span>🌾</span></h3>
+                    <div class="data-row">
+                        <span>Winter Wheat</span>
+                        <strong>Vegetative Stage</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Sweet Corn</span>
+                        <strong>Harvest in 12 Days</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Soybeans</span>
+                        <strong>Planted</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminView" class="view-section">
+            <h2 class="section-header">⚙️ Farm Operations Admin</h2>
+            <div class="grid">
+                
+                <div class="card" style="border-top-color: var(--danger);">
+                    <h3>System Alerts <span>🚨</span></h3>
+                    <div class="data-row">
+                        <span>Sector A Pump</span>
+                        <strong><span class="badge danger">Offline</span></strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Silo 2 Temp</span>
+                        <strong><span class="badge warning">High (32°C)</span></strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Weather Station</span>
+                        <strong><span class="badge success">Active</span></strong>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Supply Inventory <span>📦</span></h3>
+                    <div class="data-row">
+                        <span>Urea Fertilizer</span>
+                        <strong>1,200 kg</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Wheat Seeds</span>
+                        <strong><span class="badge danger">Low Stock (50kg)</span></strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Diesel Fuel</span>
+                        <strong>450 Liters</strong>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Equipment Health <span>🚜</span></h3>
+                    <div class="data-row">
+                        <span>Tractor 1 (John Deere)</span>
+                        <strong><span class="badge success">In Field</span></strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Harvester A</span>
+                        <strong><span class="badge warning">Maintenance Due</span></strong>
+                    </div>
+                    <div class="data-row">
+                        <span>Drone Fleet</span>
+                        <strong>Charging</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Track current view state
+        let isFarmerView = true;
+
+        function toggleRole() {
+            const farmerSection = document.getElementById('farmerView');
+            const adminSection = document.getElementById('adminView');
+            const toggleBtn = document.getElementById('toggleBtn');
+
+            isFarmerView = !isFarmerView;
+
+            if (isFarmerView) {
+                // Switch to Farmer View
+                farmerSection.classList.add('active');
+                adminSection.classList.remove('active');
+                toggleBtn.innerText = "Switch to Admin View";
+                
+                // Optional: Change header color to reflect role change
+                document.querySelector('.navbar').style.backgroundColor = '#2E7D32'; 
+            } else {
+                // Switch to Admin View
+                adminSection.classList.add('active');
+                farmerSection.classList.remove('active');
+                toggleBtn.innerText = "Switch to Farmer View";
+                
+                // Optional: Change header color to reflect admin role
+                document.querySelector('.navbar').style.backgroundColor = '#1565C0'; // Blue for admin
+            }
+        }
+    </script>
+</body>
+</html>
