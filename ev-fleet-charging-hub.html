@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voltway — E-Fleet &amp; Charging Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F0F4F0;
+    --bg-2: #E4EBE3;
+    --panel: #FFFFFF;
+    --pcb-dark: #10281F;
+    --pcb-mid: #1E4636;
+    --ink: #14231C;
+    --ink-soft: #5C6E64;
+    --copper: #C1703D;
+    --copper-light: #E4A26B;
+    --volt: #1F9D6E;
+    --volt-light: #59C99A;
+    --amber: #D69A2D;
+    --alert: #C0392B;
+    --line: rgba(20,35,28,0.13);
+    --shadow: 0 10px 30px -14px rgba(16,40,31,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 480px at 88% -8%, rgba(31,157,110,0.10), transparent 62%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Sora',sans-serif; margin:0; color:var(--pcb-dark); font-weight:700;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  ::selection{background:var(--volt-light);}
+  :focus-visible{outline:2px solid var(--volt); outline-offset:3px;}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- Alert banner ---------- */
+  .alert-bar{background:var(--alert); color:#FCEAE6; font-size:14px; font-weight:500;}
+  .alert-inner{max-width:1180px; margin:0 auto; padding:10px 24px; display:flex; align-items:center; gap:10px; justify-content:space-between;}
+  .alert-inner span.msg{display:flex; align-items:center; gap:8px;}
+  .alert-inner button{background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.4); color:#fff; border-radius:20px; padding:4px 12px; font-size:12px; cursor:pointer; font-family:'Inter',sans-serif;}
+  .alert-inner button:hover{background:rgba(255,255,255,0.28);}
+  .alert-bar.hidden{display:none;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{display:flex; justify-content:space-between; align-items:center; padding:22px 0 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:14px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{width:42px; height:42px; border-radius:10px; background:linear-gradient(155deg, var(--pcb-mid), var(--pcb-dark)); display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow);}
+  .brand h1{font-size:20px; letter-spacing:0.1px;}
+  .brand p{margin:2px 0 0; font-size:12.5px; color:var(--ink-soft); font-family:'Inter',sans-serif;}
+  .topbar-right{display:flex; align-items:center; gap:16px;}
+  .clock{text-align:right; font-family:'IBM Plex Mono',monospace;}
+  .clock .time{font-size:19px; font-weight:600; color:var(--pcb-dark);}
+  .clock .date{font-size:11.5px; color:var(--ink-soft);}
+  .grid-chip{display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:30px; box-shadow:var(--shadow); font-size:13px; font-weight:500;}
+  .grid-chip .dot{width:8px; height:8px; border-radius:50%; background:var(--volt); box-shadow:0 0 0 3px rgba(31,157,110,0.18);}
+
+  /* ---------- Hero / signature charge-curve ---------- */
+  .hero{padding:46px 0 10px;}
+  .hero-head{max-width:640px;}
+  .eyebrow{text-transform:uppercase; letter-spacing:1.4px; font-size:11.5px; color:var(--copper); font-weight:700; margin-bottom:8px; font-family:'Inter',sans-serif;}
+  .hero h2{font-size:clamp(28px,4vw,40px); line-height:1.12;}
+  .hero p.lead{color:var(--ink-soft); font-size:15px; margin-top:12px; max-width:520px;}
+
+  .stage-panel{margin-top:34px; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:28px 26px 22px; box-shadow:var(--shadow);}
+  .stage-panel > h3{font-size:13px; font-weight:600; font-family:'Inter',sans-serif; text-transform:uppercase; letter-spacing:0.6px; color:var(--ink-soft); margin-bottom:18px;}
+
+  .cells{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-items:end; padding:0 4px;}
+  .cell-btn{background:none; border:none; cursor:pointer; padding:0 0 12px; display:flex; flex-direction:column; align-items:center; gap:10px; font-family:'Inter',sans-serif; border-radius:10px; transition:transform .15s ease;}
+  .cell-btn:hover{transform:translateY(-3px);}
+  .cell-svg-wrap{height:132px; display:flex; align-items:flex-end;}
+  .cell-label{font-size:12.5px; font-weight:600; color:var(--ink-soft); text-align:center;}
+  .cell-pct{font-size:10.5px; color:var(--ink-soft); opacity:0.8; font-family:'IBM Plex Mono',monospace;}
+  .cell-btn[aria-pressed="true"] .cell-label{color:var(--pcb-dark);}
+  .cell-btn[aria-pressed="true"]{background:rgba(31,157,110,0.10);}
+
+  .stage-detail{margin-top:22px; padding-top:20px; border-top:1px dashed var(--line); display:grid; grid-template-columns:1.3fr 1fr; gap:26px;}
+  .stage-detail h4{font-size:18px; margin-bottom:8px; color:var(--pcb-dark); font-family:'Sora',sans-serif;}
+  .stage-detail p{font-size:13.8px; color:var(--ink-soft); margin:0 0 14px;}
+  .stage-tasks{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .stage-tasks li{font-size:13.3px; display:flex; gap:8px; align-items:flex-start; color:var(--ink);}
+  .stage-tasks li::before{content:"⚡"; margin-top:-1px; font-size:11px;}
+  .stage-meta{background:var(--bg-2); border-radius:12px; padding:16px 18px; font-size:13px;}
+  .stage-meta dl{margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px;}
+  .stage-meta dt{color:var(--ink-soft);}
+  .stage-meta dd{margin:0; font-family:'IBM Plex Mono',monospace; font-weight:600; text-align:right;}
+  @media(max-width:720px){.stage-detail{grid-template-columns:1fr;}}
+
+  /* ---------- Sections ---------- */
+  .section{padding:50px 0 6px;}
+  .section-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:22px; gap:16px; flex-wrap:wrap;}
+  .section-head h2{font-size:24px;}
+  .section-head .sub{font-size:13px; color:var(--ink-soft); margin-top:4px;}
+
+  /* ---------- Vehicle cards ---------- */
+  .fleet-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;}
+  .veh-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px; cursor:pointer; transition:border-color .15s, box-shadow .15s;}
+  .veh-card:hover{box-shadow:var(--shadow);}
+  .veh-card.selected{border-color:var(--volt); box-shadow:0 0 0 3px rgba(31,157,110,0.16);}
+  .veh-top{display:flex; justify-content:space-between; align-items:flex-start;}
+  .veh-top h3{font-size:16px; font-family:'Inter',sans-serif; font-weight:700;}
+  .veh-plate{font-size:11.5px; color:var(--ink-soft); margin-top:2px; font-family:'IBM Plex Mono',monospace;}
+  .status-pill{font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:0.3px;}
+  .status-pill.charging{background:rgba(31,157,110,0.14); color:var(--volt);}
+  .status-pill.route{background:rgba(198,142,45,0.15); color:var(--amber);}
+  .status-pill.idle{background:var(--bg-2); color:var(--ink-soft);}
+  .veh-stat-row{display:flex; justify-content:space-between; margin-top:14px; font-size:12.5px; color:var(--ink-soft);}
+  .veh-stat-row b{color:var(--ink); font-family:'IBM Plex Mono',monospace; font-weight:600;}
+  .batt-bar{height:6px; border-radius:4px; background:var(--line); margin-top:10px; overflow:hidden;}
+  .batt-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--copper-light),var(--volt));}
+  .veh-foot{font-size:11px; margin-top:12px; color:var(--ink-soft);}
+
+  /* ---------- Split: bays + queue ---------- */
+  .split{display:grid; grid-template-columns:1.2fr 1fr; gap:20px;}
+  @media(max-width:860px){.split{grid-template-columns:1fr;}}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px;}
+  .card h3{font-size:16px; margin-bottom:4px; font-family:'Sora',sans-serif;}
+  .card .card-sub{font-size:12.5px; color:var(--ink-soft); margin-bottom:16px;}
+
+  .bay-row{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); gap:12px;}
+  .bay-row:last-child{border-bottom:none;}
+  .bay-name{font-size:13.5px; font-weight:600;}
+  .bay-sub{font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
+  .bay-cost{font-size:11.5px; font-family:'IBM Plex Mono',monospace; color:var(--volt); min-width:96px; text-align:right;}
+  .bay-cost.off{color:var(--ink-soft);}
+
+  .switch{position:relative; width:44px; height:24px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .track{position:absolute; inset:0; background:#D8DDD4; border-radius:20px; cursor:pointer; transition:.2s;}
+  .switch .track::after{content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,0.3);}
+  .switch input:checked + .track{background:var(--volt);}
+  .switch input:checked + .track::after{transform:translateX(20px);}
+
+  .usage-total{margin-top:16px; padding-top:14px; border-top:1px dashed var(--line); display:flex; justify-content:space-between; align-items:center;}
+  .usage-total .label{font-size:12.5px; color:var(--ink-soft);}
+  .usage-total .val{font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--pcb-dark);}
+
+  /* Queue */
+  .task-form{display:flex; gap:8px; margin-bottom:14px;}
+  .task-form input{flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:9px; font-family:'Inter',sans-serif; font-size:13px; background:var(--bg);}
+  .task-form input:focus{border-color:var(--volt);}
+  .task-form button{background:var(--pcb-dark); color:#fff; border:none; border-radius:9px; padding:0 16px; font-size:13px; font-weight:600; cursor:pointer;}
+  .task-form button:hover{background:var(--pcb-mid);}
+  .task-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+  .task-list li{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px solid var(--line); font-size:13.5px;}
+  .task-list li:last-child{border-bottom:none;}
+  .task-list li.done span.txt{text-decoration:line-through; color:var(--ink-soft);}
+  .task-check{width:18px; height:18px; border-radius:5px; border:1.6px solid var(--ink-soft); cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--bg); font-size:12px; color:#fff;}
+  .task-list li.done .task-check{background:var(--volt); border-color:var(--volt);}
+  .task-del{margin-left:auto; background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:15px; padding:2px 6px; border-radius:6px;}
+  .task-del:hover{color:var(--alert); background:rgba(192,57,43,0.1);}
+  .task-empty{font-size:12.5px; color:var(--ink-soft); padding:8px 2px;}
+
+  /* ---------- Tariff table ---------- */
+  .tariff-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  table{width:100%; border-collapse:collapse;}
+  thead th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--ink-soft); font-weight:600; padding:14px 20px; border-bottom:1px solid var(--line);}
+  tbody td{padding:14px 20px; font-size:13.5px; border-bottom:1px solid var(--line);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:var(--bg-2);}
+  .rate{font-family:'IBM Plex Mono',monospace; font-weight:600;}
+  .tag{font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:20px;}
+  .tag.peak{background:rgba(192,57,43,0.12); color:var(--alert);}
+  .tag.offpeak{background:rgba(31,157,110,0.14); color:var(--volt);}
+  .tag.normal{background:var(--bg-2); color:var(--ink-soft);}
+  .delta{font-family:'IBM Plex Mono',monospace; font-size:12px;}
+  .delta.up{color:var(--alert);}
+  .delta.down{color:var(--volt);}
+  .delta.flat{color:var(--ink-soft);}
+
+  /* ---------- Nearby chargers ---------- */
+  .partner-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;}
+  .partner{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; text-align:center; cursor:pointer; transition:box-shadow .15s;}
+  .partner:hover{box-shadow:var(--shadow);}
+  .partner .name{font-size:12.5px; font-weight:600;}
+  .partner .icon{font-size:24px; margin:8px 0;}
+  .partner .kw{font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600;}
+  .partner .avail{font-size:11px; margin-top:4px; font-weight:600;}
+  .partner .avail.free{color:var(--volt);}
+  .partner .avail.busy{color:var(--alert);}
+
+  /* ---------- Charge estimator ---------- */
+  .calc-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-bottom:6px;}
+  @media(max-width:600px){.calc-grid{grid-template-columns:1fr;}}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:11.5px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.4px;}
+  .field select{
+    padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:var(--bg);
+    font-family:'Inter',sans-serif; font-size:13.5px; color:var(--ink); cursor:pointer;
+  }
+  .field select:focus{border-color:var(--volt);}
+  .range-row{display:flex; align-items:center; gap:10px;}
+  .range-row input[type="range"]{
+    flex:1; accent-color:var(--volt); height:4px;
+  }
+  .range-val{font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; min-width:38px; text-align:right;}
+
+  .calc-results{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:18px;
+  }
+  @media(max-width:600px){.calc-results{grid-template-columns:1fr;}}
+  .result-tile{background:var(--bg-2); border-radius:12px; padding:12px 14px;}
+  .result-tile .rlabel{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.3px;}
+  .result-tile .rval{font-family:'IBM Plex Mono',monospace; font-size:19px; font-weight:600; color:var(--pcb-dark); margin-top:3px;}
+  .result-tile .rsub{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+
+  .sim-panel{display:flex; flex-direction:column; align-items:center; text-align:center;}
+  .sim-battery{position:relative; width:120px; height:220px; margin:6px auto 18px;}
+  .sim-battery svg{width:100%; height:100%; display:block;}
+  .sim-pct{
+    position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+    font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:700; color:var(--pcb-dark);
+  }
+  .sim-status{font-size:12.5px; color:var(--ink-soft); margin-bottom:4px;}
+  .sim-remaining{font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:600; color:var(--volt); margin-bottom:16px;}
+  .sim-controls{display:flex; gap:10px;}
+  .sim-btn{
+    border:none; border-radius:9px; padding:9px 18px; font-size:13px; font-weight:600;
+    cursor:pointer; font-family:'Inter',sans-serif; transition:opacity .15s;
+  }
+  .sim-btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .sim-btn.primary{background:var(--volt); color:#fff;}
+  .sim-btn.primary:hover:not(:disabled){background:#188357;}
+  .sim-btn.ghost{background:var(--bg-2); color:var(--ink);}
+  .sim-btn.ghost:hover:not(:disabled){background:var(--line);}
+
+  footer{margin-top:60px; border-top:1px solid var(--line); padding:26px 0 40px; font-size:12px; color:var(--ink-soft); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important; animation:none !important;}}
+</style>
+</head>
+<body>
+
+<div class="alert-bar" id="alertBar">
+  <div class="alert-inner">
+    <span class="msg">⚠️ Bay 3 connector reporting intermittent fault — routed vehicles to Bay 1 &amp; 4 until serviced.</span>
+    <button id="alertDismiss">Dismiss</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M13 2L4 14H11L10 22L20 9H13L13 2Z" fill="#59C99A" stroke="#59C99A" stroke-width="0.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Voltway E-Fleet Hub</h1>
+        <p>Andheri Depot, Mumbai · Charging &amp; dispatch console</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="grid-chip">
+        <span class="dot"></span>
+        <span>Grid load normal</span>
+        <span class="mono" style="font-weight:600;">62%</span>
+      </div>
+      <div class="clock">
+        <div class="time" id="clockTime">--:--:--</div>
+        <div class="date" id="clockDate">Loading date…</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO / SIGNATURE CHARGE CURVE -->
+  <section class="hero">
+    <div class="hero-head">
+      <div class="eyebrow">Charging profile · CCS2 fast charge</div>
+      <h2>Know exactly how a charge tapers.</h2>
+      <p class="lead">From bulk current to the final top-off, every stage of the curve draws power differently. Tap a stage to see typical time and rate.</p>
+    </div>
+
+    <div class="stage-panel">
+      <h3>Charge curve — tap a cell</h3>
+      <div class="cells" id="cells"></div>
+
+      <div class="stage-detail">
+        <div>
+          <h4 id="stageTitle">—</h4>
+          <p id="stageDesc">—</p>
+          <ul class="stage-tasks" id="stageTasks"></ul>
+        </div>
+        <div class="stage-meta">
+          <dl>
+            <dt>SoC range</dt><dd id="metaRange">—</dd>
+            <dt>Typical power</dt><dd id="metaPower">—</dd>
+            <dt>Time to next stage</dt><dd id="metaTime">—</dd>
+            <dt>Vehicles here now</dt><dd id="metaVeh">—</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLEET -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Fleet</h2>
+        <div class="sub">4 vehicles · 3 on active delivery routes today</div>
+      </div>
+    </div>
+    <div class="fleet-grid" id="fleetGrid"></div>
+  </section>
+
+  <!-- BAYS + QUEUE -->
+  <section class="section">
+    <div class="split">
+      <div class="card">
+        <h3>Charging bays</h3>
+        <div class="card-sub">Toggle bay power · live cost per session</div>
+        <div id="bayList"></div>
+        <div class="usage-total">
+          <span class="label">Power drawing right now</span>
+          <span class="val"><span id="usageVal">0</span> kW</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Today's dispatch queue</h3>
+        <div class="card-sub">Add a job, check it off as it's done</div>
+        <div class="task-form">
+          <input type="text" id="taskInput" placeholder="e.g. Swap battery on TVS iQube before 2pm run">
+          <button id="taskAdd">Add</button>
+        </div>
+        <ul class="task-list" id="taskList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARGE ESTIMATOR -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Charge time &amp; cost estimator</h2>
+        <div class="sub">Pick a vehicle and bay, then watch the session play out</div>
+      </div>
+    </div>
+    <div class="split">
+      <div class="card">
+        <h3>Set up a session</h3>
+        <div class="card-sub">Estimate is built from the charge curve above, not a flat rate</div>
+        <div class="calc-grid">
+          <div class="field">
+            <label for="calcVeh">Vehicle</label>
+            <select id="calcVeh"></select>
+          </div>
+          <div class="field">
+            <label for="calcBay">Charging bay</label>
+            <select id="calcBay"></select>
+          </div>
+          <div class="field">
+            <label>Current battery</label>
+            <div class="range-row">
+              <input type="range" id="calcFrom" min="0" max="100" value="34">
+              <span class="range-val" id="calcFromVal">34%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Target battery</label>
+            <div class="range-row">
+              <input type="range" id="calcTo" min="0" max="100" value="90">
+              <span class="range-val" id="calcToVal">90%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-results">
+          <div class="result-tile">
+            <div class="rlabel">Est. time</div>
+            <div class="rval" id="calcTime">—</div>
+            <div class="rsub" id="calcTimeSub">&nbsp;</div>
+          </div>
+          <div class="result-tile">
+            <div class="rlabel">Energy added</div>
+            <div class="rval" id="calcEnergy">—</div>
+            <div class="rsub">at pack capacity</div>
+          </div>
+          <div class="result-tile">
+            <div class="rlabel">Est. cost</div>
+            <div class="rval" id="calcCost">—</div>
+            <div class="rsub" id="calcRateSub">&nbsp;</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card sim-panel">
+        <h3 style="align-self:flex-start;">Live session preview</h3>
+        <div class="card-sub" style="align-self:flex-start;">Sped up for preview — real session takes the estimated time</div>
+        <div class="sim-battery">
+          <svg viewBox="0 0 120 220" fill="none">
+            <rect x="42" y="2" width="36" height="14" rx="4" fill="var(--pcb-dark)"/>
+            <rect x="4" y="16" width="112" height="200" rx="16" stroke="var(--pcb-dark)" stroke-width="4" fill="none"/>
+            <rect id="simFill" x="10" y="210" width="100" height="0" rx="8" fill="var(--copper-light)"/>
+          </svg>
+          <div class="sim-pct" id="simPct">34%</div>
+        </div>
+        <div class="sim-status" id="simStatus">Ready to simulate</div>
+        <div class="sim-remaining" id="simRemaining">—</div>
+        <div class="sim-controls">
+          <button class="sim-btn primary" id="simStart">Start</button>
+          <button class="sim-btn ghost" id="simReset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TARIFF -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Time-of-use tariff</h2>
+        <div class="sub">Plan charging around off-peak rates</div>
+      </div>
+    </div>
+    <div class="tariff-card">
+      <table>
+        <thead><tr><th>Slot</th><th>Window</th><th>Rate (₹/kWh)</th><th>Type</th></tr></thead>
+        <tbody id="tariffBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- NEARBY CHARGERS -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Nearby public chargers</h2>
+        <div class="sub">Backup options if the depot bays are full</div>
+      </div>
+    </div>
+    <div class="partner-grid" id="partnerGrid"></div>
+  </section>
+
+  <footer>
+    <span>Voltway E-Fleet Hub · Charging &amp; dispatch console</span>
+    <span>Sample dashboard · figures are illustrative</span>
+  </footer>
+
+</div>
+
+<script>
+/* ---------------- Clock ---------------- */
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true});
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+/* ---------------- Alert dismiss ---------------- */
+document.getElementById('alertDismiss').addEventListener('click', () => {
+  document.getElementById('alertBar').classList.add('hidden');
+});
+
+/* ---------------- Charge curve stages (signature element) ---------------- */
+const stages = [
+  {
+    key:'trickle', label:'Trickle Start', pct:'0–10%', height:22,
+    title:'Trickle Start',
+    desc:'A gentle initial current wakes and balances the battery management system before full current is allowed. Keeps deeply discharged cells safe.',
+    tasks:['Confirm connector is fully latched before leaving the bay', 'Check cable temperature after first 2 minutes', 'Skip this stage entirely if SoC is already above 10%'],
+    range:'0% → 10%', power:'3–5 kW', time:'≈ 8 min', veh:'1 vehicle'
+  },
+  {
+    key:'bulk', label:'Bulk / CC', pct:'10–80%', height:66,
+    title:'Bulk Charge (Constant Current)',
+    desc:'The charger delivers maximum current the battery can accept. Most of the range is added here, and it is the fastest, most efficient part of the session.',
+    tasks:['Prioritise this bay for vehicles needing a quick top-up before a route', 'Avoid unplugging mid-stage — restarting bulk charge wastes time', 'Monitor bay temperature under sustained full load'],
+    range:'10% → 80%', power:'22–30 kW', time:'≈ 35 min', veh:'2 vehicles'
+  },
+  {
+    key:'taper', label:'Taper / CV', pct:'80–95%', height:104,
+    title:'Taper (Constant Voltage)',
+    desc:'Voltage holds steady while current gradually tapers off to protect the cells as they approach full charge. Speed drops noticeably here.',
+    tasks:['Good point to unplug if the vehicle only needs range for a short local run', 'Reassign the bay if another vehicle is waiting and this one has enough range', 'Watch for unusually slow tapering — a sign of an ageing pack'],
+    range:'80% → 95%', power:'8–14 kW', time:'≈ 20 min', veh:'1 vehicle'
+  },
+  {
+    key:'topoff', label:'Top-off', pct:'95–100%', height:130,
+    title:'Top-off',
+    desc:'A slow trickle finishes the last few percent for maximum range days. Rarely worth the wait unless the vehicle is going on a long haul.',
+    tasks:['Reserve for vehicles on the long-distance route roster', 'Otherwise stop at 95% to free the bay faster', 'Log final SoC for the day\\'s range report'],
+    range:'95% → 100%', power:'2–4 kW', time:'≈ 15 min', veh:'0 vehicles'
+  }
+];
+
+const cellsEl = document.getElementById('cells');
+let activeStage = 1; // Bulk / CC active by default
+
+function cellSVG(heightPx, active){
+  const w = 46, h = heightPx;
+  const fillColor = active ? 'var(--volt)' : 'var(--copper-light)';
+  const bodyStroke = active ? 'var(--pcb-dark)' : 'var(--ink-soft)';
+  return `<svg width="${w}" height="${h+14}" viewBox="0 0 ${w} ${h+14}" fill="none">
+    <rect x="16" y="2" width="14" height="6" rx="2" fill="${bodyStroke}"/>
+    <rect x="4" y="8" width="38" height="${h}" rx="6" stroke="${bodyStroke}" stroke-width="2.4" fill="none"/>
+    <rect x="8" y="${8 + (h-6) * 0.15}" width="30" height="${(h-6) * 0.85}" rx="3" fill="${fillColor}" opacity="${active ? 1 : 0.55}"/>
+  </svg>`;
+}
+
+function renderCells(){
+  cellsEl.innerHTML = stages.map((s,i) => `
+    <button class="cell-btn" role="tab" aria-pressed="${i===activeStage}" data-i="${i}">
+      <div class="cell-svg-wrap">${cellSVG(s.height, i===activeStage)}</div>
+      <div class="cell-label">${s.label}</div>
+      <div class="cell-pct">${s.pct}</div>
+    </button>
+  `).join('');
+  [...cellsEl.querySelectorAll('.cell-btn')].forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeStage = parseInt(btn.dataset.i);
+      renderCells();
+      renderStageDetail();
+    });
+  });
+}
+
+function renderStageDetail(){
+  const s = stages[activeStage];
+  document.getElementById('stageTitle').textContent = s.title;
+  document.getElementById('stageDesc').textContent = s.desc;
+  document.getElementById('stageTasks').innerHTML = s.tasks.map(t => `<li>${t}</li>`).join('');
+  document.getElementById('metaRange').textContent = s.range;
+  document.getElementById('metaPower').textContent = s.power;
+  document.getElementById('metaTime').textContent = s.time;
+  document.getElementById('metaVeh').textContent = s.veh;
+}
+
+renderCells();
+renderStageDetail();
+
+/* ---------------- Fleet ---------------- */
+const fleet = [
+  {id:'v1', name:'Ather 450X', plate:'MH 02 AB 1234', battery:82, status:'charging', bay:'Bay 1', range:'96 km', capacityKWh:3.7},
+  {id:'v2', name:'TVS iQube', plate:'MH 02 EF 9012', battery:34, status:'route', bay:'—', range:'31 km', capacityKWh:3.04},
+  {id:'v3', name:'Mahindra Treo', plate:'MH 02 CD 5678', battery:58, status:'route', bay:'—', range:'62 km', capacityKWh:7.4},
+  {id:'v4', name:'Piaggio Ape E-City', plate:'MH 02 GH 3456', battery:19, status:'idle', bay:'—', range:'16 km', capacityKWh:7.1}
+];
+let selectedVeh = fleet[0].id;
+
+function renderFleet(){
+  const grid = document.getElementById('fleetGrid');
+  grid.innerHTML = fleet.map(v => `
+    <div class="veh-card ${v.id===selectedVeh ? 'selected' : ''}" data-id="${v.id}" tabindex="0" role="button" aria-pressed="${v.id===selectedVeh}">
+      <div class="veh-top">
+        <div>
+          <h3>${v.name}</h3>
+          <div class="veh-plate">${v.plate}</div>
+        </div>
+        <span class="status-pill ${v.status}">${v.status === 'charging' ? 'Charging' : v.status === 'route' ? 'On route' : 'Idle'}</span>
+      </div>
+      <div class="veh-stat-row"><span>Battery</span><b>${v.battery}%</b></div>
+      <div class="batt-bar"><i style="width:${v.battery}%"></i></div>
+      <div class="veh-foot">Range ${v.range} · ${v.bay !== '—' ? v.bay : 'not docked'}</div>
+    </div>
+  `).join('');
+  [...grid.querySelectorAll('.veh-card')].forEach(card => {
+    card.addEventListener('click', () => { selectedVeh = card.dataset.id; renderFleet(); });
+    card.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.click(); } });
+  });
+}
+renderFleet();
+
+/* ---------------- Charging bays ---------------- */
+const bays = {
+  b1: {name:'Bay 1', connector:'CCS2 Fast', kw:30, open:true},
+  b2: {name:'Bay 2', connector:'Type 2 AC', kw:7, open:false},
+  b3: {name:'Bay 3', connector:'Bharat AC-001', kw:3.3, open:false},
+  b4: {name:'Bay 4', connector:'CCS2 Fast', kw:30, open:true}
+};
+const rate = 8.5; // ₹ per kWh, illustrative
+
+function renderBays(){
+  const list = document.getElementById('bayList');
+  list.innerHTML = Object.entries(bays).map(([id,b]) => `
+    <div class="bay-row">
+      <div>
+        <div class="bay-name">${b.name}</div>
+        <div class="bay-sub">${b.connector} · ${b.kw} kW</div>
+      </div>
+      <div class="bay-cost ${b.open ? '' : 'off'}">${b.open ? '₹' + (b.kw * rate).toFixed(0) + '/hr' : 'Powered off'}</div>
+      <label class="switch">
+        <input type="checkbox" data-id="${id}" ${b.open ? 'checked' : ''}>
+        <span class="track"></span>
+      </label>
+    </div>
+  `).join('');
+  [...list.querySelectorAll('input[type="checkbox"]')].forEach(cb => {
+    cb.addEventListener('change', () => {
+      bays[cb.dataset.id].open = cb.checked;
+      renderBays();
+      updateUsage();
+    });
+  });
+  updateUsage();
+}
+
+function updateUsage(){
+  const total = Object.values(bays).reduce((sum,b) => sum + (b.open ? b.kw : 0), 0);
+  document.getElementById('usageVal').textContent = total.toFixed(1);
+}
+renderBays();
+
+/* ---------------- Dispatch queue ---------------- */
+let tasks = [
+  {text:'Swap battery on Piaggio Ape before 2pm run', done:false},
+  {text:'Move Ather 450X to Bay 1 for fast charge', done:true},
+  {text:'Log Bay 3 fault with maintenance vendor', done:false}
+];
+
+function renderTasks(){
+  const list = document.getElementById('taskList');
+  if(tasks.length === 0){
+    list.innerHTML = '<li class="task-empty">No jobs yet — add the first task for today.</li>';
+    return;
+  }
+  list.innerHTML = tasks.map((t,i) => `
+    <li class="${t.done ? 'done' : ''}" data-i="${i}">
+      <span class="task-check">${t.done ? '✓' : ''}</span>
+      <span class="txt">${t.text}</span>
+      <button class="task-del" aria-label="Remove task">✕</button>
+    </li>
+  `).join('');
+  [...list.querySelectorAll('.task-check')].forEach((el,i) => {
+    el.addEventListener('click', () => { tasks[i].done = !tasks[i].done; renderTasks(); });
+  });
+  [...list.querySelectorAll('.task-del')].forEach((el,i) => {
+    el.addEventListener('click', () => { tasks.splice(i,1); renderTasks(); });
+  });
+}
+renderTasks();
+
+document.getElementById('taskAdd').addEventListener('click', addTask);
+document.getElementById('taskInput').addEventListener('keydown', e => { if(e.key === 'Enter') addTask(); });
+function addTask(){
+  const input = document.getElementById('taskInput');
+  const val = input.value.trim();
+  if(!val) return;
+  tasks.push({text:val, done:false});
+  input.value = '';
+  renderTasks();
+}
+
+/* ---------------- Tariff table ---------------- */
+const tariff = [
+  {slot:'Off-peak', window:'11 PM – 6 AM', rate:5.8, type:'offpeak', hours:[23,24,0,1,2,3,4,5]},
+  {slot:'Normal', window:'6 AM – 6 PM', rate:8.5, type:'normal', hours:[6,7,8,9,10,11,12,13,14,15,16,17]},
+  {slot:'Peak', window:'6 PM – 10 PM', rate:11.2, type:'peak', hours:[18,19,20,21]},
+  {slot:'Evening taper', window:'10 PM – 11 PM', rate:7.4, type:'normal', hours:[22]}
+];
+function currentTariff(){
+  const h = new Date().getHours();
+  return tariff.find(t => t.hours.includes(h)) || tariff[1];
+}
+document.getElementById('tariffBody').innerHTML = tariff.map(t => `
+  <tr>
+    <td>${t.slot}</td>
+    <td>${t.window}</td>
+    <td class="rate">₹${t.rate.toFixed(1)}</td>
+    <td><span class="tag ${t.type}">${t.type === 'offpeak' ? 'Off-peak' : t.type === 'peak' ? 'Peak' : 'Standard'}</span></td>
+  </tr>
+`).join('');
+
+/* ---------------- Nearby chargers ---------------- */
+const partners = [
+  {name:'Tata Power Andheri', icon:'⚡', kw:'50 kW', avail:'free'},
+  {name:'ChargeZone SEEPZ', icon:'🔌', kw:'30 kW', avail:'busy'},
+  {name:'Statiq Vile Parle', icon:'⚡', kw:'22 kW', avail:'free'},
+  {name:'BPCL Juhu Rd', icon:'🔌', kw:'7 kW', avail:'free'}
+];
+document.getElementById('partnerGrid').innerHTML = partners.map(p => `
+  <div class="partner">
+    <div class="name">${p.name}</div>
+    <div class="icon">${p.icon}</div>
+    <div class="kw">${p.kw}</div>
+    <div class="avail ${p.avail}">${p.avail === 'free' ? 'Available' : 'In use'}</div>
+  </div>
+`).join('');
+
+/* ---------------- Charge time & cost estimator ---------------- */
+const calcVehSel = document.getElementById('calcVeh');
+const calcBaySel = document.getElementById('calcBay');
+const calcFrom = document.getElementById('calcFrom');
+const calcTo = document.getElementById('calcTo');
+
+calcVehSel.innerHTML = fleet.map(v => `<option value="${v.id}">${v.name} · ${v.capacityKWh} kWh</option>`).join('');
+calcBaySel.innerHTML = Object.entries(bays).map(([id,b]) => `<option value="${id}">${b.name} · ${b.connector} · ${b.kw} kW</option>`).join('');
+calcVehSel.value = 'v2';
+
+// Stage boundaries mirror the charge-curve panel above, expressed as a C-rate cap per stage
+const curveStages = [
+  {from:0, to:10, cRate:0.3},
+  {from:10, to:80, cRate:1.2},
+  {from:80, to:95, cRate:0.5},
+  {from:95, to:100, cRate:0.2}
+];
+
+function estimateSession(){
+  const veh = fleet.find(v => v.id === calcVehSel.value);
+  const bay = bays[calcBaySel.value];
+  let from = parseInt(calcFrom.value);
+  let to = parseInt(calcTo.value);
+  if(to <= from) to = from + 1;
+
+  let totalHours = 0;
+  let totalEnergy = 0;
+  curveStages.forEach(stage => {
+    const segFrom = Math.max(from, stage.from);
+    const segTo = Math.min(to, stage.to);
+    if(segTo > segFrom){
+      const pct = segTo - segFrom;
+      const energy = veh.capacityKWh * (pct / 100);
+      const power = Math.min(bay.kw, veh.capacityKWh * stage.cRate);
+      totalEnergy += energy;
+      totalHours += energy / power;
+    }
+  });
+
+  const rateInfo = currentTariff();
+  const cost = totalEnergy * rateInfo.rate;
+
+  return {
+    from, to, veh, bay,
+    minutes: Math.round(totalHours * 60),
+    energy: totalEnergy,
+    cost, rateInfo
+  };
+}
+
+function renderCalcResults(){
+  const r = estimateSession();
+  document.getElementById('calcFromVal').textContent = r.from + '%';
+  document.getElementById('calcToVal').textContent = r.to + '%';
+
+  const h = Math.floor(r.minutes / 60);
+  const m = r.minutes % 60;
+  document.getElementById('calcTime').textContent = h > 0 ? `${h}h ${m}m` : `${m} min`;
+  document.getElementById('calcTimeSub').textContent = `on ${r.bay.name} at ${r.bay.kw} kW`;
+  document.getElementById('calcEnergy').textContent = r.energy.toFixed(2) + ' kWh';
+  document.getElementById('calcCost').textContent = '₹' + r.cost.toFixed(0);
+  document.getElementById('calcRateSub').textContent = `${r.rateInfo.slot} rate · ₹${r.rateInfo.rate}/kWh`;
+
+  resetSim();
+  return r;
+}
+
+[calcVehSel, calcBaySel, calcFrom, calcTo].forEach(el => el.addEventListener('input', renderCalcResults));
+
+/* ---- live simulated session ---- */
+let simTimer = null;
+let simRunning = false;
+let simElapsedMs = 0;
+const SIM_DEMO_MS = 9000; // compressed preview duration regardless of real session length
+
+function paintSim(pct){
+  const fillH = 190 * (pct / 100);
+  const fillY = 210 - fillH;
+  document.getElementById('simFill').setAttribute('y', fillY);
+  document.getElementById('simFill').setAttribute('height', fillH);
+  document.getElementById('simFill').setAttribute('fill', pct >= 95 ? 'var(--volt)' : 'var(--copper-light)');
+  document.getElementById('simPct').textContent = Math.round(pct) + '%';
+}
+
+function resetSim(){
+  clearInterval(simTimer);
+  simTimer = null;
+  simRunning = false;
+  simElapsedMs = 0;
+  const r = estimateSession();
+  paintSim(r.from);
+  document.getElementById('simStatus').textContent = 'Ready to simulate';
+  document.getElementById('simRemaining').textContent = `${document.getElementById('calcTime').textContent} remaining`;
+  document.getElementById('simStart').textContent = 'Start';
+  document.getElementById('simStart').disabled = false;
+}
+
+function tickSim(){
+  const r = estimateSession();
+  simElapsedMs += 100;
+  const frac = Math.min(1, simElapsedMs / SIM_DEMO_MS);
+  const pct = r.from + frac * (r.to - r.from);
+  paintSim(pct);
+
+  const remainingReal = Math.round(r.minutes * (1 - frac));
+  const rh = Math.floor(remainingReal / 60);
+  const rm = remainingReal % 60;
+  document.getElementById('simRemaining').textContent = frac >= 1
+    ? 'Session complete'
+    : `${rh > 0 ? rh + 'h ' : ''}${rm}m remaining`;
+  document.getElementById('simStatus').textContent = frac >= 1 ? 'Charged to target' : `Charging on ${r.bay.name}…`;
+
+  if(frac >= 1){
+    clearInterval(simTimer);
+    simTimer = null;
+    simRunning = false;
+    document.getElementById('simStart').textContent = 'Start';
+  }
+}
+
+document.getElementById('simStart').addEventListener('click', () => {
+  if(simRunning){
+    clearInterval(simTimer);
+    simTimer = null;
+    simRunning = false;
+    document.getElementById('simStart').textContent = 'Resume';
+    document.getElementById('simStatus').textContent = 'Paused';
+  } else {
+    simRunning = true;
+    document.getElementById('simStart').textContent = 'Pause';
+    simTimer = setInterval(tickSim, 100);
+  }
+});
+document.getElementById('simReset').addEventListener('click', resetSim);
+
+renderCalcResults();
+</script>
+</body>
+</html>
