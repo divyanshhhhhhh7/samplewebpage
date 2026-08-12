@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhagwati Cane Farm — Season Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream: #F5EEDC;
+    --cream-2: #ECE1C2;
+    --panel: #FFFCF3;
+    --ink: #23301F;
+    --ink-soft: #5A6350;
+    --cane-dark: #1F3A28;
+    --cane-mid: #3B6B3E;
+    --cane-light: #7FA65C;
+    --gold: #D4A72C;
+    --gold-light: #EFCE6C;
+    --soil: #6B4A2F;
+    --amber: #C97B3D;
+    --alert: #B5482F;
+    --line: rgba(35,48,31,0.14);
+    --shadow: 0 10px 30px -14px rgba(31,58,40,0.35);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(212,167,44,0.14), transparent 60%),
+      var(--cream);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Fraunces',serif; margin:0; color:var(--cane-dark);}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  ::selection{background:var(--gold-light);}
+  :focus-visible{outline:2px solid var(--cane-mid); outline-offset:3px;}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- Alert banner ---------- */
+  .alert-bar{
+    background:var(--alert); color:#FBEDE6;
+    font-size:14px; font-weight:500;
+  }
+  .alert-inner{
+    max-width:1180px; margin:0 auto; padding:10px 24px;
+    display:flex; align-items:center; gap:10px; justify-content:space-between;
+  }
+  .alert-inner span.msg{display:flex; align-items:center; gap:8px;}
+  .alert-inner button{
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.4);
+    color:#fff; border-radius:20px; padding:4px 12px; font-size:12px;
+    cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .alert-inner button:hover{background:rgba(255,255,255,0.28);}
+  .alert-bar.hidden{display:none;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:22px 0 18px; border-bottom:1px solid var(--line);
+    flex-wrap:wrap; gap:14px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:42px; height:42px; border-radius:10px;
+    background:linear-gradient(160deg, var(--cane-mid), var(--cane-dark));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:var(--shadow);
+  }
+  .brand h1{font-size:20px; letter-spacing:0.2px;}
+  .brand p{margin:2px 0 0; font-size:12.5px; color:var(--ink-soft);}
+  .topbar-right{display:flex; align-items:center; gap:16px;}
+  .clock{
+    text-align:right; font-family:'IBM Plex Mono',monospace;
+  }
+  .clock .time{font-size:19px; font-weight:600; color:var(--cane-dark);}
+  .clock .date{font-size:11.5px; color:var(--ink-soft);}
+  .weather-chip{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel); border:1px solid var(--line);
+    padding:8px 14px; border-radius:30px; box-shadow:var(--shadow);
+    font-size:13px; font-weight:500;
+  }
+  .weather-chip .temp{font-family:'IBM Plex Mono',monospace; font-weight:600;}
+
+  /* ---------- Hero / signature stepper ---------- */
+  .hero{padding:46px 0 10px;}
+  .hero-head{max-width:640px;}
+  .eyebrow{
+    text-transform:uppercase; letter-spacing:1.4px; font-size:11.5px;
+    color:var(--amber); font-weight:600; margin-bottom:8px;
+  }
+  .hero h2{font-size:clamp(28px,4vw,40px); line-height:1.12;}
+  .hero p.lead{color:var(--ink-soft); font-size:15px; margin-top:12px; max-width:520px;}
+
+  .stage-panel{
+    margin-top:34px; background:var(--panel); border:1px solid var(--line);
+    border-radius:20px; padding:28px 26px 22px; box-shadow:var(--shadow);
+  }
+  .stage-panel > h3{font-size:14px; font-weight:600; font-family:'Inter',sans-serif;
+    text-transform:uppercase; letter-spacing:0.6px; color:var(--ink-soft); margin-bottom:18px;}
+
+  .stalks{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:10px;
+    align-items:end; padding:0 4px;
+  }
+  .stalk-btn{
+    background:none; border:none; cursor:pointer; padding:0 0 12px;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    font-family:'Inter',sans-serif; border-radius:10px;
+    transition:transform .15s ease;
+  }
+  .stalk-btn:hover{transform:translateY(-3px);}
+  .stalk-svg-wrap{height:132px; display:flex; align-items:flex-end;}
+  .stalk-label{font-size:12.5px; font-weight:600; color:var(--ink-soft); text-align:center;}
+  .stalk-days{font-size:10.5px; color:var(--ink-soft); opacity:0.75; font-family:'IBM Plex Mono',monospace;}
+  .stalk-btn[aria-pressed="true"] .stalk-label{color:var(--cane-dark);}
+  .stalk-btn[aria-pressed="true"]{background:rgba(212,167,44,0.14);}
+  .stalk-progress{
+    height:4px; width:100%; border-radius:3px; background:var(--line); margin-top:4px; overflow:hidden;
+  }
+  .stalk-progress i{display:block; height:100%; background:var(--gold); width:0%;}
+
+  .stage-detail{
+    margin-top:22px; padding-top:20px; border-top:1px dashed var(--line);
+    display:grid; grid-template-columns:1.3fr 1fr; gap:26px;
+  }
+  .stage-detail h4{font-size:18px; margin-bottom:8px; color:var(--cane-dark);}
+  .stage-detail p{font-size:13.8px; color:var(--ink-soft); margin:0 0 14px;}
+  .stage-tasks{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .stage-tasks li{
+    font-size:13.3px; display:flex; gap:8px; align-items:flex-start; color:var(--ink);
+  }
+  .stage-tasks li::before{content:"›"; color:var(--gold); font-weight:700; margin-top:-1px;}
+  .stage-meta{
+    background:var(--cream-2); border-radius:12px; padding:16px 18px; font-size:13px;
+  }
+  .stage-meta dl{margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px;}
+  .stage-meta dt{color:var(--ink-soft);}
+  .stage-meta dd{margin:0; font-family:'IBM Plex Mono',monospace; font-weight:600; text-align:right;}
+
+  @media(max-width:720px){
+    .stage-detail{grid-template-columns:1fr;}
+  }
+
+  /* ---------- Section headers ---------- */
+  .section{padding:50px 0 6px;}
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    margin-bottom:22px; gap:16px; flex-wrap:wrap;
+  }
+  .section-head h2{font-size:24px;}
+  .section-head .sub{font-size:13px; color:var(--ink-soft); margin-top:4px;}
+
+  /* ---------- Plot cards ---------- */
+  .plots-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;
+  }
+  .plot-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    padding:18px 18px 16px; cursor:pointer; transition:border-color .15s, box-shadow .15s;
+    position:relative;
+  }
+  .plot-card:hover{box-shadow:var(--shadow);}
+  .plot-card.selected{border-color:var(--gold); box-shadow:0 0 0 3px rgba(212,167,44,0.18);}
+  .plot-top{display:flex; justify-content:space-between; align-items:flex-start;}
+  .plot-top h3{font-size:16px; font-family:'Inter',sans-serif; font-weight:700;}
+  .plot-var{font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
+  .status-dot{width:9px; height:9px; border-radius:50%; margin-top:5px; flex-shrink:0;}
+  .status-dot.good{background:var(--cane-mid);}
+  .status-dot.watch{background:var(--amber);}
+  .status-dot.risk{background:var(--alert);}
+  .plot-stat-row{display:flex; justify-content:space-between; margin-top:14px; font-size:12.5px; color:var(--ink-soft);}
+  .plot-stat-row b{color:var(--ink); font-family:'IBM Plex Mono',monospace; font-weight:600;}
+  .moisture-bar{height:6px; border-radius:4px; background:var(--line); margin-top:10px; overflow:hidden;}
+  .moisture-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--cane-light),var(--cane-mid));}
+  .plot-area{font-size:11px; margin-top:12px; color:var(--ink-soft);}
+
+  /* ---------- Split: irrigation + tasks ---------- */
+  .split{display:grid; grid-template-columns:1.2fr 1fr; gap:20px;}
+  @media(max-width:860px){.split{grid-template-columns:1fr;}}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px;
+  }
+  .card h3{font-size:16px; margin-bottom:4px;}
+  .card .card-sub{font-size:12.5px; color:var(--ink-soft); margin-bottom:16px;}
+
+  .irrig-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 0; border-bottom:1px solid var(--line); gap:12px;
+  }
+  .irrig-row:last-child{border-bottom:none;}
+  .irrig-name{font-size:13.5px; font-weight:600;}
+  .irrig-sub{font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
+  .irrig-flow{font-size:11.5px; font-family:'IBM Plex Mono',monospace; color:var(--cane-mid); min-width:96px; text-align:right;}
+  .irrig-flow.off{color:var(--ink-soft);}
+
+  .switch{
+    position:relative; width:44px; height:24px; flex-shrink:0;
+  }
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .track{
+    position:absolute; inset:0; background:#DAD3BB; border-radius:20px; cursor:pointer; transition:.2s;
+  }
+  .switch .track::after{
+    content:""; position:absolute; width:18px; height:18px; left:3px; top:3px;
+    background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,0.3);
+  }
+  .switch input:checked + .track{background:var(--cane-mid);}
+  .switch input:checked + .track::after{transform:translateX(20px);}
+
+  .usage-total{
+    margin-top:16px; padding-top:14px; border-top:1px dashed var(--line);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .usage-total .label{font-size:12.5px; color:var(--ink-soft);}
+  .usage-total .val{font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--cane-dark);}
+
+  /* Tasks */
+  .task-form{display:flex; gap:8px; margin-bottom:14px;}
+  .task-form input{
+    flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:9px;
+    font-family:'Inter',sans-serif; font-size:13px; background:var(--cream);
+  }
+  .task-form input:focus{border-color:var(--cane-mid);}
+  .task-form button{
+    background:var(--cane-dark); color:#fff; border:none; border-radius:9px;
+    padding:0 16px; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .task-form button:hover{background:var(--cane-mid);}
+  .task-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+  .task-list li{
+    display:flex; align-items:center; gap:10px; padding:9px 2px;
+    border-bottom:1px solid var(--line); font-size:13.5px;
+  }
+  .task-list li:last-child{border-bottom:none;}
+  .task-list li.done span.txt{text-decoration:line-through; color:var(--ink-soft);}
+  .task-check{
+    width:18px; height:18px; border-radius:5px; border:1.6px solid var(--ink-soft);
+    cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:var(--cream); font-size:12px; color:#fff;
+  }
+  .task-list li.done .task-check{background:var(--cane-mid); border-color:var(--cane-mid);}
+  .task-del{
+    margin-left:auto; background:none; border:none; color:var(--ink-soft);
+    cursor:pointer; font-size:15px; padding:2px 6px; border-radius:6px;
+  }
+  .task-del:hover{color:var(--alert); background:rgba(181,72,47,0.1);}
+  .task-empty{font-size:12.5px; color:var(--ink-soft); padding:8px 2px;}
+
+  /* ---------- Market ---------- */
+  .market-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  table{width:100%; border-collapse:collapse;}
+  thead th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.5px;
+    color:var(--ink-soft); font-weight:600; padding:14px 20px; border-bottom:1px solid var(--line);
+  }
+  tbody td{padding:14px 20px; font-size:13.5px; border-bottom:1px solid var(--line);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:var(--cream-2);}
+  .rate{font-family:'IBM Plex Mono',monospace; font-weight:600;}
+  .delta{font-family:'IBM Plex Mono',monospace; font-size:12px; padding:2px 8px; border-radius:20px;}
+  .delta.up{color:#2E5E33; background:rgba(59,107,62,0.14);}
+  .delta.down{color:var(--alert); background:rgba(181,72,47,0.12);}
+  .delta.flat{color:var(--ink-soft); background:var(--cream-2);}
+
+  /* ---------- Weather ---------- */
+  .weather-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;}
+  .wday{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:16px; text-align:center; cursor:pointer; transition:box-shadow .15s;
+  }
+  .wday:hover{box-shadow:var(--shadow);}
+  .wday .d{font-size:12px; font-weight:600; color:var(--ink-soft);}
+  .wday .icon{font-size:26px; margin:8px 0;}
+  .wday .t{font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:600;}
+  .wday .rain{font-size:11px; color:var(--cane-mid); margin-top:4px;}
+
+  footer{
+    margin-top:60px; border-top:1px solid var(--line); padding:26px 0 40px;
+    font-size:12px; color:var(--ink-soft); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="alert-bar" id="alertBar">
+  <div class="alert-inner">
+    <span class="msg">⚠️ Early shoot borer signs reported on adjoining farms near <strong>Field 3 — Ridge Side</strong>. Inspect leaf whorls this week.</span>
+    <button id="alertDismiss">Dismiss</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 21V9" stroke="#F5EEDC" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 12C12 12 8 10.5 8 6.5C8 4.5 9.5 3 12 3C14.5 3 16 4.5 16 6.5C16 10.5 12 12 12 12Z" stroke="#F5EEDC" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M12 16C10 16 8.5 15 8.5 15" stroke="#EFCE6C" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M12 19C14 19 15.5 18 15.5 18" stroke="#EFCE6C" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Bhagwati Cane Farm</h1>
+        <p>Kolhapur District · Season command center</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="weather-chip">
+        <span>⛅</span>
+        <span>Kolhapur</span>
+        <span class="temp">31°C</span>
+      </div>
+      <div class="clock">
+        <div class="time" id="clockTime">--:--:--</div>
+        <div class="date" id="clockDate">Loading date…</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO / SIGNATURE STAGE TRACKER -->
+  <section class="hero">
+    <div class="hero-head">
+      <div class="eyebrow">Crop cycle · Co 0238</div>
+      <h2>Every stalk is on the calendar.</h2>
+      <p class="lead">Track where your cane stands from planting to harvest, and know exactly what the next fortnight of work looks like.</p>
+    </div>
+
+    <div class="stage-panel">
+      <h3>Growth stage — tap a stalk</h3>
+      <div class="stalks" id="stalks"></div>
+
+      <div class="stage-detail">
+        <div>
+          <h4 id="stageTitle">—</h4>
+          <p id="stageDesc">—</p>
+          <ul class="stage-tasks" id="stageTasks"></ul>
+        </div>
+        <div class="stage-meta">
+          <dl>
+            <dt>Duration</dt><dd id="metaDuration">—</dd>
+            <dt>Water need</dt><dd id="metaWater">—</dd>
+            <dt>Key risk</dt><dd id="metaRisk">—</dd>
+            <dt>Fields at stage</dt><dd id="metaFields">—</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLOTS -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Fields</h2>
+        <div class="sub">4 fields · 9.2 acres under cane this season</div>
+      </div>
+    </div>
+    <div class="plots-grid" id="plotsGrid"></div>
+  </section>
+
+  <!-- IRRIGATION + TASKS -->
+  <section class="section">
+    <div class="split">
+      <div class="card">
+        <h3>Irrigation control</h3>
+        <div class="card-sub">Drip valves by field · toggle to open or close</div>
+        <div id="irrigList"></div>
+        <div class="usage-total">
+          <span class="label">Water flowing right now</span>
+          <span class="val"><span id="usageVal">0</span> L/min</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Today's field tasks</h3>
+        <div class="card-sub">Add a job, check it off as it's done</div>
+        <div class="task-form">
+          <input type="text" id="taskInput" placeholder="e.g. Apply urea top-dress, Field 2">
+          <button id="taskAdd">Add</button>
+        </div>
+        <ul class="task-list" id="taskList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARKET -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Mandi &amp; mill rates</h2>
+        <div class="sub">Live-tracked buying rates near Kolhapur</div>
+      </div>
+    </div>
+    <div class="market-card">
+      <table>
+        <thead>
+          <tr><th>Buyer</th><th>Distance</th><th>Rate (₹/quintal)</th><th>Change today</th></tr>
+        </thead>
+        <tbody id="marketBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WEATHER -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>5-day outlook</h2>
+        <div class="sub">Plan irrigation and spraying around the rain</div>
+      </div>
+    </div>
+    <div class="weather-grid" id="weatherGrid"></div>
+  </section>
+
+  <footer>
+    <span>Bhagwati Cane Farm · Season command center</span>
+    <span>Sample dashboard · figures are illustrative</span>
+  </footer>
+
+</div>
+
+<script>
+/* ---------------- Clock ---------------- */
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true});
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+/* ---------------- Alert dismiss ---------------- */
+document.getElementById('alertDismiss').addEventListener('click', () => {
+  document.getElementById('alertBar').classList.add('hidden');
+});
+
+/* ---------------- Growth stages (signature element) ---------------- */
+const stages = [
+  {
+    key:'germ', label:'Germination', days:'0–35 days', height:26,
+    title:'Germination', 
+    desc:'Buds sprout from the planted setts and the first shoots break the soil surface. Root system is shallow — this stage decides your final stand count.',
+    tasks:['Check sprouting %, gap-fill within 15 days if below 80%', 'Keep soil moist but not waterlogged', 'First light hoeing to break any surface crust'],
+    duration:'0–35 days', water:'Light, frequent', risk:'Poor germination, termites', fields:'Field 4'
+  },
+  {
+    key:'tiller', label:'Tillering', days:'35–100 days', height:52,
+    title:'Tillering',
+    desc:'The plant multiplies into a clump of shoots from the base. Nutrient and water supply here decides how many millable canes each stool will carry.',
+    tasks:['First urea top-dress at 45 days', 'Earthing-up after tillering peaks', 'Scout for early shoot borer in leaf whorls'],
+    duration:'35–100 days', water:'Moderate, every 7–10 days', risk:'Early shoot borer', fields:'Field 3'
+  },
+  {
+    key:'grand', label:'Grand Growth', days:'100–270 days', height:96,
+    title:'Grand Growth',
+    desc:'The stalk elongates rapidly, gaining most of its height and weight. This is the highest water and nutrient demand period of the whole crop.',
+    tasks:['Split second nitrogen dose', 'Tie and prop leaning canes after monsoon winds', 'Maintain irrigation interval strictly — no water stress'],
+    duration:'100–270 days', water:'Highest demand, weekly', risk:'Lodging, red rot', fields:'Field 1, Field 2'
+  },
+  {
+    key:'mature', label:'Maturity', days:'270–360 days', height:114,
+    title:'Maturity &amp; Ripening',
+    desc:'Growth slows and sugar accumulates in the stalk. Water is deliberately reduced to concentrate sucrose and push the cane toward harvest readiness.',
+    tasks:['Cut off irrigation 3–4 weeks before planned harvest', 'Send stalk samples for brix / sucrose check', 'Coordinate harvest slot with the mill'],
+    duration:'270–360 days', water:'Withheld gradually', risk:'Flowering, low sucrose', fields:'—'
+  },
+  {
+    key:'harvest', label:'Harvest', days:'360+ days', height:130,
+    title:'Harvest',
+    desc:'Cane is cut at peak sucrose content and moved to the mill within hours to avoid sugar loss. Field is cleared and prepared for ratoon or replanting.',
+    tasks:['Cut close to ground for better ratoon yield', 'Transport within 24 hours of cutting', 'Plan ratoon management or land prep for next planting'],
+    duration:'Harvest day', water:'None', risk:'Post-cut sugar loss, delayed lifting', fields:'—'
+  }
+];
+
+const stalksEl = document.getElementById('stalks');
+let activeStage = 2; // Grand Growth active by default
+
+function stalkSVG(heightPx, active){
+  const stalkColor = active ? 'var(--gold)' : 'var(--cane-mid)';
+  const leafColor = active ? 'var(--gold-light)' : 'var(--cane-light)';
+  const h = heightPx;
+  return `<svg width="34" height="${h}" viewBox="0 0 34 ${h}" fill="none">
+    <line x1="17" y1="${h}" x2="17" y2="8" stroke="${stalkColor}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M17 ${h*0.35} C 6 ${h*0.28}, 3 ${h*0.1}, 2 2" stroke="${leafColor}" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M17 ${h*0.55} C 28 ${h*0.48}, 31 ${h*0.3}, 32 ${h*0.08}" stroke="${leafColor}" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="17" cy="8" r="4.5" fill="${stalkColor}"/>
+  </svg>`;
+}
+
+function renderStalks(){
+  stalksEl.innerHTML = stages.map((s,i) => `
+    <button class="stalk-btn" role="tab" aria-pressed="${i===activeStage}" data-i="${i}">
+      <div class="stalk-svg-wrap">${stalkSVG(s.height, i===activeStage)}</div>
+      <div class="stalk-label">${s.label}</div>
+      <div class="stalk-days">${s.days}</div>
+      <div class="stalk-progress"><i style="width:${i<=activeStage ? 100 : 0}%"></i></div>
+    </button>
+  `).join('');
+  [...stalksEl.querySelectorAll('.stalk-btn')].forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeStage = parseInt(btn.dataset.i);
+      renderStalks();
+      renderStageDetail();
+    });
+  });
+}
+
+function renderStageDetail(){
+  const s = stages[activeStage];
+  document.getElementById('stageTitle').textContent = s.title;
+  document.getElementById('stageDesc').textContent = s.desc;
+  document.getElementById('stageTasks').innerHTML = s.tasks.map(t => `<li>${t}</li>`).join('');
+  document.getElementById('metaDuration').textContent = s.duration;
+  document.getElementById('metaWater').textContent = s.water;
+  document.getElementById('metaRisk').textContent = s.risk;
+  document.getElementById('metaFields').textContent = s.fields;
+}
+
+renderStalks();
+renderStageDetail();
+
+/* ---------------- Plots ---------------- */
+const plots = [
+  {id:'f1', name:'Field 1 — Canal Side', variety:'Co 0238', area:'2.8 acres', stage:'Grand Growth', moisture:78, status:'good'},
+  {id:'f2', name:'Field 2 — Well Side', variety:'Co 86032', area:'2.1 acres', stage:'Grand Growth', moisture:64, status:'good'},
+  {id:'f3', name:'Field 3 — Ridge Side', variety:'CoM 0265', area:'1.9 acres', stage:'Tillering', moisture:41, status:'watch'},
+  {id:'f4', name:'Field 4 — Roadside', variety:'Co 15023', area:'2.4 acres', stage:'Germination', moisture:52, status:'good'}
+];
+let selectedPlot = plots[0].id;
+
+function renderPlots(){
+  const grid = document.getElementById('plotsGrid');
+  grid.innerHTML = plots.map(p => `
+    <div class="plot-card ${p.id===selectedPlot ? 'selected' : ''}" data-id="${p.id}" tabindex="0" role="button" aria-pressed="${p.id===selectedPlot}">
+      <div class="plot-top">
+        <div>
+          <h3>${p.name}</h3>
+          <div class="plot-var">${p.variety} · ${p.stage}</div>
+        </div>
+        <div class="status-dot ${p.status}" title="${p.status === 'good' ? 'On track' : p.status === 'watch' ? 'Needs attention' : 'At risk'}"></div>
+      </div>
+      <div class="plot-stat-row"><span>Soil moisture</span><b>${p.moisture}%</b></div>
+      <div class="moisture-bar"><i style="width:${p.moisture}%"></i></div>
+      <div class="plot-area">${p.area} · tap to select for irrigation panel</div>
+    </div>
+  `).join('');
+  [...grid.querySelectorAll('.plot-card')].forEach(card => {
+    card.addEventListener('click', () => { selectedPlot = card.dataset.id; renderPlots(); renderIrrigation(); });
+    card.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.click(); } });
+  });
+}
+renderPlots();
+
+/* ---------------- Irrigation ---------------- */
+const irrigation = {
+  f1: {open:true, flowRate:38},
+  f2: {open:false, flowRate:30},
+  f3: {open:true, flowRate:24},
+  f4: {open:false, flowRate:20}
+};
+
+function renderIrrigation(){
+  const list = document.getElementById('irrigList');
+  list.innerHTML = plots.map(p => {
+    const st = irrigation[p.id];
+    return `
+    <div class="irrig-row ${p.id===selectedPlot ? 'is-selected' : ''}">
+      <div>
+        <div class="irrig-name">${p.name}</div>
+        <div class="irrig-sub">Drip line · ${p.variety}</div>
+      </div>
+      <div class="irrig-flow ${st.open ? '' : 'off'}">${st.open ? st.flowRate + ' L/min' : 'Closed'}</div>
+      <label class="switch">
+        <input type="checkbox" data-id="${p.id}" ${st.open ? 'checked' : ''}>
+        <span class="track"></span>
+      </label>
+    </div>`;
+  }).join('');
+  [...list.querySelectorAll('input[type="checkbox"]')].forEach(cb => {
+    cb.addEventListener('change', () => {
+      irrigation[cb.dataset.id].open = cb.checked;
+      renderIrrigation();
+      updateUsage();
+    });
+  });
+  updateUsage();
+}
+
+function updateUsage(){
+  const total = Object.values(irrigation).reduce((sum,v) => sum + (v.open ? v.flowRate : 0), 0);
+  document.getElementById('usageVal').textContent = total;
+}
+renderIrrigation();
+
+/* ---------------- Tasks ---------------- */
+let tasks = [
+  {text:'Inspect Field 3 leaf whorls for shoot borer', done:false},
+  {text:'Open drip valve on Field 1 by 6am', done:true},
+  {text:'Call Sanjeevani mill re: harvest slot for Field 2', done:false}
+];
+
+function renderTasks(){
+  const list = document.getElementById('taskList');
+  if(tasks.length === 0){
+    list.innerHTML = '<li class="task-empty">No tasks yet — add the first job for today.</li>';
+    return;
+  }
+  list.innerHTML = tasks.map((t,i) => `
+    <li class="${t.done ? 'done' : ''}" data-i="${i}">
+      <span class="task-check">${t.done ? '✓' : ''}</span>
+      <span class="txt">${t.text}</span>
+      <button class="task-del" aria-label="Remove task">✕</button>
+    </li>
+  `).join('');
+  [...list.querySelectorAll('.task-check')].forEach((el,i) => {
+    el.addEventListener('click', () => { tasks[i].done = !tasks[i].done; renderTasks(); });
+  });
+  [...list.querySelectorAll('.task-del')].forEach((el,i) => {
+    el.addEventListener('click', () => { tasks.splice(i,1); renderTasks(); });
+  });
+}
+renderTasks();
+
+document.getElementById('taskAdd').addEventListener('click', addTask);
+document.getElementById('taskInput').addEventListener('keydown', e => { if(e.key === 'Enter') addTask(); });
+function addTask(){
+  const input = document.getElementById('taskInput');
+  const val = input.value.trim();
+  if(!val) return;
+  tasks.push({text:val, done:false});
+  input.value = '';
+  renderTasks();
+}
+
+/* ---------------- Market prices ---------------- */
+let market = [
+  {name:'Sanjeevani Sugar Mill', dist:'6 km', rate:325},
+  {name:'Kolhapur APMC Mandi', dist:'14 km', rate:311},
+  {name:'Warana Cooperative Mill', dist:'21 km', rate:319},
+  {name:'Panchganga Sugar Factory', dist:'27 km', rate:307}
+];
+
+function renderMarket(prevRates){
+  const body = document.getElementById('marketBody');
+  body.innerHTML = market.map((m,i) => {
+    const prev = prevRates ? prevRates[i] : m.rate;
+    const diff = m.rate - prev;
+    const cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+    const sign = diff > 0 ? '+' : '';
+    const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '—';
+    return `
+    <tr>
+      <td>${m.name}</td>
+      <td>${m.dist}</td>
+      <td class="rate">₹${m.rate}</td>
+      <td><span class="delta ${cls}">${arrow} ${diff === 0 ? 'steady' : sign + diff}</span></td>
+    </tr>`;
+  }).join('');
+}
+renderMarket();
+
+setInterval(() => {
+  const prevRates = market.map(m => m.rate);
+  market = market.map(m => {
+    const change = Math.round((Math.random() - 0.5) * 6);
+    return {...m, rate: Math.max(280, m.rate + change)};
+  });
+  renderMarket(prevRates);
+}, 4500);
+
+/* ---------------- Weather ---------------- */
+const weather = [
+  {d:'Today', icon:'⛅', t:'31°', rain:'10% rain'},
+  {d:'Thu', icon:'🌦️', t:'29°', rain:'55% rain'},
+  {d:'Fri', icon:'🌧️', t:'27°', rain:'80% rain'},
+  {d:'Sat', icon:'⛅', t:'30°', rain:'20% rain'},
+  {d:'Sun', icon:'☀️', t:'33°', rain:'5% rain'}
+];
+document.getElementById('weatherGrid').innerHTML = weather.map(w => `
+  <div class="wday">
+    <div class="d">${w.d}</div>
+    <div class="icon">${w.icon}</div>
+    <div class="t">${w.t}</div>
+    <div class="rain">${w.rain}</div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>
